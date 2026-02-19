@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taco POS - Point of Sale</title>
+  <style>
+    /* ========================================
+       SQUARE-INSPIRED DESIGN TOKENS
+       ======================================== */
+    :root {
+      --sq-black: #1A1A2E;
+      --sq-dark: #16213E;
+      --sq-white: #FFFFFF;
+      --sq-gray-50: #F7F7F8;
+      --sq-gray-100: #EDEDF0;
+      --sq-gray-200: #D6D6DB;
+      --sq-gray-300: #B0B0B8;
+      --sq-gray-400: #8A8A96;
+      --sq-gray-500: #6B6B78;
+      --sq-gray-600: #4A4A57;
+      --sq-green: #00875A;
+      --sq-green-light: #E3FCEF;
+      --sq-blue: #006AFF;
+      --sq-blue-light: #E6F0FF;
+      --sq-red: #DE350B;
+      --sq-red-light: #FFEBE6;
+      --sq-orange: #FF8B00;
+      --sq-orange-light: #FFF4E5;
+      --sq-yellow: #FFE380;
+      --sq-radius-sm: 8px;
+      --sq-radius-md: 12px;
+      --sq-radius-lg: 16px;
+      --sq-shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+      --sq-shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+      --sq-shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+      --sq-font: 'Square Market', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --sq-transition: all 0.15s ease;
+    }
+
+    /* ========================================
+       RESET & BASE
+       ======================================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sq-font);
+      background: var(--sq-gray-50);
+      color: var(--sq-black);
+      height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: var(--sq-font);
+      border: none;
+      transition: var(--sq-transition);
+    }
+
+    button:active { transform: scale(0.97); }
+
+    /* ========================================
+       LAYOUT
+       ======================================== */
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      grid-template-rows: 64px 1fr;
+      height: 100vh;
+    }
+
+    /* ========================================
+       TOP BAR
+       ======================================== */
+    .topbar {
+      grid-column: 1 / -1;
+      background: var(--sq-black);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      color: var(--sq-white);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .topbar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .topbar-logo svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    .topbar-divider {
+      width: 1px;
+      height: 28px;
+      background: rgba(255,255,255,0.2);
+    }
+
+    .topbar-mode {
+      display: flex;
+      gap: 4px;
+    }
+
+    .topbar-mode button {
+      background: transparent;
+      color: var(--sq-gray-400);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .topbar-mode button.active {
+      background: rgba(255,255,255,0.12);
+      color: var(--sq-white);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .topbar-time {
+      font-size: 14px;
+      color: var(--sq-gray-300);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .topbar-staff {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.08);
+      padding: 6px 12px 6px 6px;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+
+    .staff-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--sq-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* ========================================
+       MENU PANEL (Left)
+       ======================================== */
+    .menu-panel {
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Category Tabs */
+    .category-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .category-tab {
+      padding: 10px 20px;
+      border-radius: var(--sq-radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--sq-white);
+      color: var(--sq-gray-500);
+      border: 1.5px solid var(--sq-gray-200);
+    }
+
+    .category-tab:hover {
+      border-color: var(--sq-gray-300);
+      color: var(--sq-gray-600);
+    }
+
+    .category-tab.active {
+      background: var(--sq-black);
+      color: var(--sq-white);
+      border-color: var(--sq-black);
+    }
+
+    /* Menu Grid */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 12px;
+    }
+
+    .menu-item {
+      background: var(--sq-white);
+      border-radius: var(--sq-radius-md);
+      padding: 0;
+      overflow: hidden;
+      box-shadow: var(--sq-shadow-sm);
+      border: 1.5px solid transparent;
+      text-align: left;
+    }
+
+    .menu-item:hover {
+      box-shadow: var(--sq-shadow-md);
+      border-color: var(--sq-gray-200);
+    }
+
+    .menu-item-img {
+      width: 100%;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      background: var(--sq-gray-50);
+    }
+
+    .menu-item-info {
+      padding: 12px;
+    }
+
+    .menu-item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sq-black);
+      margin-bottom: 4px;
+    }
+
+    .menu-item-price {
+      font-size: 13px;
+      color: var(--sq-gray-500);
+      font-weight: 500;
+    }
+
+    .menu-item-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 6px;
+    }
+
+    .badge-popular {
+      background: var(--sq-orange-light);
+      color: var(--sq-orange);
+    }
+
+    .badge-new {
+      background: var(--sq-green-light);
+      color: var(--sq-green);
+    }
+
+    .badge-spicy {
+      background: var(--sq-red-light);
+      color: var(--sq-red);
+    }
+
+    /* ========================================
+       ORDER PANEL (Right)
+       ======================================== */
+    .order-panel {
+      background: var(--sq-white);
+      border-left: 1px solid var(--sq-gray-200);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .order-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--sq-gray-100);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .order-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .order-type-toggle {
+      display: flex;
+      background: var(--sq-gray-100);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .order-type-btn {
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--sq-gray-500);
+    }
+
+    .order-type-btn.active {
+      background: var(--sq-white);
+      color: var(--sq-black);
+      box-shadow: var(--sq-shadow-sm);
+    }
+
+    /* Order Items */
+    .order-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 20px;
+    }
+
+    .order-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--sq-gray-400);
+      gap: 8px;
+    }
+
+    .order-empty svg {
+      width: 48px;
+      height: 48px;
+      opacity: 0.4;
+    }
+
+    .order-empty p {
+      font-size: 14px;
+    }
+
+    .order-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--sq-gray-100);
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .order-item-qty {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--sq-gray-100);
+      color: var(--sq-gray-600);
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qty-btn:hover { background: var(--sq-gray-200); }
+
+    .qty-num {
+      font-size: 14px;
+      font-weight: 700;
+      width: 20px;
+      text-align: center;
+    }
+
+    .order-item-details {
+      flex: 1;
+    }
+
+    .order-item-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .order-item-mods {
+      font-size: 12px;
+      color: var(--sq-gray-400);
+      margin-top: 2px;
+    }
+
+    .order-item-price {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .order-item-remove {
+      background: none;
+      color: var(--sq-gray-300);
+      font-size: 18px;
+      padding: 2px;
+      line-height: 1;
+    }
+
+    .order-item-remove:hover { color: var(--sq-red); }
+
+    /* Order Footer / Totals */
+    .order-footer {
+      border-top: 1px solid var(--sq-gray-200);
+      padding: 16px 20px;
+    }
+
+    .order-totals {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .order-total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--sq-gray-500);
+    }
+
+    .order-total-row.total {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--sq-black);
+      padding-top: 8px;
+      border-top: 1px solid var(--sq-gray-200);
+    }
+
+    .order-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-charge {
+      width: 100%;
+      padding: 16px;
+      border-radius: var(--sq-radius-sm);
+      font-size: 16px;
+      font-weight: 700;
+      background: var(--sq-blue);
+      color: var(--sq-white);
+    }
+
+    .btn-charge:hover { background: #0055DD; }
+    .btn-charge:disabled {
+      background: var(--sq-gray-200);
+      color: var(--sq-gray-400);
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--sq-radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      background: var(--sq-gray-100);
+      color: var(--sq-gray-600);
+    }
+
+    .btn-secondary:hover { background: var(--sq-gray-200); }
+
+    .order-actions-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .order-actions-row .btn-secondary { flex: 1; }
+
+    /* ========================================
+       MODIFIERS MODAL
+       ======================================== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.15s ease;
+    }
+
+    .modal-overlay.show { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      background: var(--sq-white);
+      border-radius: var(--sq-radius-lg);
+      width: 440px;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: var(--sq-shadow-lg);
+      animation: modalSlide 0.2s ease;
+    }
+
+    @keyframes modalSlide {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--sq-gray-100);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--sq-gray-100);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--sq-gray-500);
+    }
+
+    .modal-close:hover { background: var(--sq-gray-200); }
+
+    .modal-body { padding: 20px 24px; }
+
+    .mod-group {
+      margin-bottom: 20px;
+    }
+
+    .mod-group-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--sq-gray-400);
+      margin-bottom: 10px;
+    }
+
+    .mod-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mod-option {
+      padding: 8px 16px;
+      border-radius: var(--sq-radius-sm);
+      border: 1.5px solid var(--sq-gray-200);
+      background: var(--sq-white);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--sq-gray-600);
+    }
+
+    .mod-option:hover {
+      border-color: var(--sq-gray-300);
+    }
+
+    .mod-option.selected {
+      border-color: var(--sq-blue);
+      background: var(--sq-blue-light);
+      color: var(--sq-blue);
+    }
+
+    .mod-option .mod-price {
+      font-size: 11px;
+      color: var(--sq-gray-400);
+      margin-left: 4px;
+    }
+
+    .mod-option.selected .mod-price { color: var(--sq-blue); }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--sq-gray-100);
+      display: flex;
+      gap: 12px;
+    }
+
+    .modal-footer .btn-charge { flex: 1; }
+
+    /* ========================================
+       PAYMENT MODAL
+       ======================================== */
+    .payment-modal .modal { width: 500px; }
+
+    .payment-methods {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .payment-method {
+      padding: 20px;
+      border-radius: var(--sq-radius-md);
+      border: 2px solid var(--sq-gray-200);
+      background: var(--sq-white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--sq-gray-600);
+    }
+
+    .payment-method:hover { border-color: var(--sq-gray-300); }
+
+    .payment-method.selected {
+      border-color: var(--sq-blue);
+      background: var(--sq-blue-light);
+      color: var(--sq-blue);
+    }
+
+    .payment-method svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .payment-success {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 30px;
+      gap: 12px;
+    }
+
+    .payment-success.show { display: flex; }
+
+    .success-check {
+      width: 64px;
+      height: 64px;
+      background: var(--sq-green-light);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: popIn 0.3s ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0); }
+      70% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .success-check svg { width: 32px; height: 32px; color: var(--sq-green); }
+
+    .payment-success h3 { font-size: 20px; font-weight: 700; }
+    .payment-success p { font-size: 14px; color: var(--sq-gray-500); }
+
+    /* ========================================
+       TOAST NOTIFICATION
+       ======================================== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--sq-black);
+      color: var(--sq-white);
+      padding: 12px 24px;
+      border-radius: var(--sq-radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 200;
+      transition: transform 0.3s ease;
+      box-shadow: var(--sq-shadow-lg);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ========================================
+       SCROLLBAR
+       ======================================== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--sq-gray-200); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--sq-gray-300); }
+
+    /* ========================================
+       PROTOTYPE BANNER
+       ======================================== */
+    .proto-banner {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--sq-orange);
+      color: var(--sq-white);
+      text-align: center;
+      padding: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 300;
+      letter-spacing: 0.3px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========================================
+     PROTOTYPE BANNER
+     ======================================== -->
+<div class="proto-banner">PROTOTYPE - Taco POS Concept</div>
+
+<!-- ========================================
+     APP LAYOUT
+     ======================================== -->
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="4" fill="#006AFF"/><path d="M7 12h10M12 7v10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+        Taco POS
+      </div>
+      <div class="topbar-divider"></div>
+      <div class="topbar-mode">
+        <button class="active">Quick Service</button>
+        <button>Dine-In</button>
+        <button>Pickup</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-time" id="clock"></div>
+      <div class="topbar-staff">
+        <div class="staff-avatar">MR</div>
+        Maria R.
+      </div>
+    </div>
+  </header>
+
+  <!-- MENU PANEL -->
+  <main class="menu-panel">
+    <div class="category-tabs" id="categoryTabs"></div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </main>
+
+  <!-- ORDER PANEL -->
+  <aside class="order-panel">
+    <div class="order-header">
+      <h2>Current Order</h2>
+      <div class="order-type-toggle">
+        <button class="order-type-btn active" onclick="setOrderType(this)">Here</button>
+        <button class="order-type-btn" onclick="setOrderType(this)">To Go</button>
+      </div>
+    </div>
+    <div class="order-items" id="orderItems">
+      <div class="order-empty" id="orderEmpty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>
+        <p>Tap items to start an order</p>
+      </div>
+    </div>
+    <div class="order-footer">
+      <div class="order-totals" id="orderTotals" style="display:none">
+        <div class="order-total-row">
+          <span>Subtotal</span>
+          <span id="subtotal">$0.00</span>
+        </div>
+        <div class="order-total-row">
+          <span>Tax (8.25%)</span>
+          <span id="tax">$0.00</span>
+        </div>
+        <div class="order-total-row total">
+          <span>Total</span>
+          <span id="total">$0.00</span>
+        </div>
+      </div>
+      <div class="order-actions">
+        <button class="btn-charge" id="chargeBtn" disabled onclick="openPayment()">
+          Charge $0.00
+        </button>
+        <div class="order-actions-row">
+          <button class="btn-secondary" onclick="clearOrder()">Clear</button>
+          <button class="btn-secondary" onclick="showToast('Order saved')">Save</button>
+          <button class="btn-secondary" onclick="showToast('Ticket printed')">Print</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ========================================
+     MODIFIER MODAL
+     ======================================== -->
+<div class="modal-overlay" id="modModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modTitle">Customize Item</h3>
+      <button class="modal-close" onclick="closeMod()">&times;</button>
+    </div>
+    <div class="modal-body" id="modBody"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeMod()">Cancel</button>
+      <button class="btn-charge" onclick="confirmMod()">Add to Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================
+     PAYMENT MODAL
+     ======================================== -->
+<div class="modal-overlay payment-modal" id="payModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Payment</h3>
+      <button class="modal-close" onclick="closePayment()">&times;</button>
+    </div>
+    <div class="modal-body" id="payBody">
+      <div class="payment-methods">
+        <button class="payment-method" onclick="selectPayment(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          Card
+        </button>
+        <button class="payment-method" onclick="selectPayment(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 12h.01M7 12h.01M17 12h.01"/></svg>
+          Tap to Pay
+        </button>
+        <button class="payment-method" onclick="selectPayment(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 100 7h5a3.5 3.5 0 110 7H6"/></svg>
+          Cash
+        </button>
+        <button class="payment-method" onclick="selectPayment(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M9 12l2 2 4-4"/></svg>
+          Other
+        </button>
+      </div>
+      <button class="btn-charge" id="processPayBtn" disabled onclick="processPayment()">Process Payment</button>
+    </div>
+    <div class="payment-success" id="paySuccess">
+      <div class="success-check">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--sq-green)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h3>Payment Complete</h3>
+      <p id="successMsg">$0.00 charged successfully</p>
+      <button class="btn-charge" style="margin-top:12px" onclick="finishPayment()">New Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ========================================
+     JAVASCRIPT
+     ======================================== -->
+<script>
+  // ---- MENU DATA ----
+  const menu = {
+    "Tacos": [
+      { name: "Classic Beef Taco", price: 3.50, emoji: "🌮", badge: "popular", mods: true },
+      { name: "Chicken Tinga", price: 3.75, emoji: "🍗", mods: true },
+      { name: "Carnitas", price: 4.00, emoji: "🐷", badge: "popular", mods: true },
+      { name: "Al Pastor", price: 4.25, emoji: "🍍", mods: true },
+      { name: "Barbacoa", price: 4.50, emoji: "🥩", mods: true },
+      { name: "Fish Taco", price: 4.75, emoji: "🐟", badge: "new", mods: true },
+      { name: "Birria Taco", price: 5.00, emoji: "🫕", badge: "popular", mods: true },
+      { name: "Veggie Taco", price: 3.25, emoji: "🥬", mods: true },
+      { name: "Shrimp Taco", price: 5.25, emoji: "🦐", badge: "new", mods: true },
+      { name: "Chorizo Taco", price: 3.75, emoji: "🌶️", badge: "spicy", mods: true },
+    ],
+    "Burritos": [
+      { name: "Bean & Cheese", price: 7.50, emoji: "🫘" },
+      { name: "Carne Asada", price: 9.50, emoji: "🥩", badge: "popular" },
+      { name: "Chicken Burrito", price: 8.75, emoji: "🍗" },
+      { name: "Veggie Burrito", price: 7.75, emoji: "🌽" },
+      { name: "Breakfast Burrito", price: 6.50, emoji: "🍳", badge: "new" },
+      { name: "Super Burrito", price: 10.50, emoji: "💪", badge: "popular" },
+    ],
+    "Sides": [
+      { name: "Chips & Guac", price: 4.50, emoji: "🥑" },
+      { name: "Chips & Salsa", price: 3.00, emoji: "🫙" },
+      { name: "Elote", price: 3.50, emoji: "🌽", badge: "popular" },
+      { name: "Rice & Beans", price: 3.00, emoji: "🍚" },
+      { name: "Queso Dip", price: 4.00, emoji: "🧀" },
+      { name: "Nachos", price: 6.50, emoji: "🔺", badge: "popular" },
+    ],
+    "Drinks": [
+      { name: "Horchata", price: 3.50, emoji: "🥛", badge: "popular" },
+      { name: "Jamaica", price: 3.00, emoji: "🌺" },
+      { name: "Mexican Coke", price: 2.50, emoji: "🥤" },
+      { name: "Limonada", price: 3.00, emoji: "🍋" },
+      { name: "Agua Fresca", price: 3.50, emoji: "🍉" },
+      { name: "Beer (Draft)", price: 5.00, emoji: "🍺" },
+      { name: "Margarita", price: 8.00, emoji: "🍹", badge: "popular" },
+      { name: "Coffee", price: 2.50, emoji: "☕" },
+    ],
+    "Combos": [
+      { name: "2 Taco Combo", price: 9.99, emoji: "🌮", badge: "popular", desc: "2 tacos + side + drink" },
+      { name: "3 Taco Combo", price: 12.99, emoji: "🌮", desc: "3 tacos + side + drink" },
+      { name: "Burrito Combo", price: 11.99, emoji: "🌯", desc: "Burrito + side + drink" },
+      { name: "Family Pack", price: 29.99, emoji: "👨‍👩‍👧‍👦", badge: "popular", desc: "8 tacos + 2 sides + salsa" },
+      { name: "Kids Meal", price: 5.99, emoji: "🧒", desc: "1 taco + side + drink" },
+    ],
+  };
+
+  const modifiers = {
+    "Protein": [
+      { name: "Beef", price: 0 },
+      { name: "Chicken", price: 0 },
+      { name: "Carnitas", price: 0.50 },
+      { name: "Al Pastor", price: 0.75 },
+    ],
+    "Toppings": [
+      { name: "Lettuce", price: 0 },
+      { name: "Onion & Cilantro", price: 0 },
+      { name: "Pico de Gallo", price: 0 },
+      { name: "Guacamole", price: 1.00 },
+      { name: "Sour Cream", price: 0.50 },
+      { name: "Cheese", price: 0.50 },
+    ],
+    "Salsa": [
+      { name: "Verde", price: 0 },
+      { name: "Roja", price: 0 },
+      { name: "Habanero", price: 0 },
+      { name: "No Salsa", price: 0 },
+    ],
+    "Shell": [
+      { name: "Corn", price: 0 },
+      { name: "Flour", price: 0 },
+      { name: "Crispy", price: 0.50 },
+    ],
+  };
+
+  // ---- STATE ----
+  let currentCategory = "Tacos";
+  let order = [];
+  let pendingItem = null;
+  let pendingMods = {};
+
+  // ---- RENDER CATEGORIES ----
+  function renderCategories() {
+    const el = document.getElementById("categoryTabs");
+    el.innerHTML = Object.keys(menu).map(cat =>
+      `<button class="category-tab ${cat === currentCategory ? 'active' : ''}" onclick="switchCategory('${cat}')">${cat}</button>`
+    ).join("");
+  }
+
+  function switchCategory(cat) {
+    currentCategory = cat;
+    renderCategories();
+    renderMenu();
+  }
+
+  // ---- RENDER MENU ----
+  function renderMenu() {
+    const items = menu[currentCategory];
+    const el = document.getElementById("menuGrid");
+    el.innerHTML = items.map((item, i) => `
+      <button class="menu-item" onclick='addItem(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
+        <div class="menu-item-img">${item.emoji}</div>
+        <div class="menu-item-info">
+          <div class="menu-item-name">${item.name}</div>
+          <div class="menu-item-price">$${item.price.toFixed(2)}</div>
+          ${item.desc ? `<div class="menu-item-mods" style="font-size:11px;color:var(--sq-gray-400);margin-top:2px">${item.desc}</div>` : ''}
+          ${item.badge ? `<span class="menu-item-badge badge-${item.badge}">${item.badge.toUpperCase()}</span>` : ''}
+        </div>
+      </button>
+    `).join("");
+  }
+
+  // ---- ADD ITEM ----
+  function addItem(item) {
+    if (item.mods) {
+      openMod(item);
+    } else {
+      order.push({ ...item, qty: 1, modText: "" });
+      renderOrder();
+      showToast(`${item.name} added`);
+    }
+  }
+
+  // ---- MODIFIER MODAL ----
+  function openMod(item) {
+    pendingItem = item;
+    pendingMods = {};
+    document.getElementById("modTitle").textContent = item.name;
+    const body = document.getElementById("modBody");
+    body.innerHTML = Object.entries(modifiers).map(([group, opts]) => `
+      <div class="mod-group">
+        <div class="mod-group-title">${group}</div>
+        <div class="mod-options">
+          ${opts.map(o => `
+            <button class="mod-option" onclick="toggleMod(this, '${group}', '${o.name}', ${o.price})">
+              ${o.name}${o.price > 0 ? `<span class="mod-price">+$${o.price.toFixed(2)}</span>` : ''}
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `).join("");
+    document.getElementById("modModal").classList.add("show");
+  }
+
+  function toggleMod(el, group, name, price) {
+    // single-select per group
+    el.parentElement.querySelectorAll('.mod-option').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+    pendingMods[group] = { name, price };
+  }
+
+  function closeMod() {
+    document.getElementById("modModal").classList.remove("show");
+    pendingItem = null;
+    pendingMods = {};
+  }
+
+  function confirmMod() {
+    const modsArr = Object.values(pendingMods);
+    const extraCost = modsArr.reduce((s, m) => s + m.price, 0);
+    const modText = modsArr.map(m => m.name).join(", ");
+    order.push({
+      ...pendingItem,
+      price: pendingItem.price + extraCost,
+      qty: 1,
+      modText
+    });
+    closeMod();
+    renderOrder();
+    showToast(`${pendingItem.name} added`);
+  }
+
+  // ---- RENDER ORDER ----
+  function renderOrder() {
+    const el = document.getElementById("orderItems");
+    const empty = document.getElementById("orderEmpty");
+    const totalsEl = document.getElementById("orderTotals");
+    const chargeBtn = document.getElementById("chargeBtn");
+
+    if (order.length === 0) {
+      empty.style.display = "flex";
+      totalsEl.style.display = "none";
+      chargeBtn.disabled = true;
+      chargeBtn.textContent = "Charge $0.00";
+      el.innerHTML = empty.outerHTML;
+      return;
+    }
+
+    empty.style.display = "none";
+    totalsEl.style.display = "flex";
+
+    el.innerHTML = order.map((item, i) => `
+      <div class="order-item">
+        <div class="order-item-qty">
+          <button class="qty-btn" onclick="changeQty(${i}, -1)">-</button>
+          <span class="qty-num">${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${i}, 1)">+</button>
+        </div>
+        <div class="order-item-details">
+          <div class="order-item-name">${item.name}</div>
+          ${item.modText ? `<div class="order-item-mods">${item.modText}</div>` : ''}
+        </div>
+        <div class="order-item-price">$${(item.price * item.qty).toFixed(2)}</div>
+        <button class="order-item-remove" onclick="removeItem(${i})">&times;</button>
+      </div>
+    `).join("");
+
+    updateTotals();
+  }
+
+  function changeQty(i, delta) {
+    order[i].qty += delta;
+    if (order[i].qty <= 0) order.splice(i, 1);
+    renderOrder();
+  }
+
+  function removeItem(i) {
+    const name = order[i].name;
+    order.splice(i, 1);
+    renderOrder();
+    showToast(`${name} removed`);
+  }
+
+  function clearOrder() {
+    order = [];
+    renderOrder();
+  }
+
+  function updateTotals() {
+    const subtotal = order.reduce((s, item) => s + item.price * item.qty, 0);
+    const tax = subtotal * 0.0825;
+    const total = subtotal + tax;
+    document.getElementById("subtotal").textContent = `$${subtotal.toFixed(2)}`;
+    document.getElementById("tax").textContent = `$${tax.toFixed(2)}`;
+    document.getElementById("total").textContent = `$${total.toFixed(2)}`;
+    const btn = document.getElementById("chargeBtn");
+    btn.textContent = `Charge $${total.toFixed(2)}`;
+    btn.disabled = false;
+  }
+
+  // ---- ORDER TYPE ----
+  function setOrderType(btn) {
+    btn.parentElement.querySelectorAll('.order-type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // ---- PAYMENT ----
+  function openPayment() {
+    document.getElementById("payBody").style.display = "block";
+    document.getElementById("paySuccess").classList.remove("show");
+    document.getElementById("payModal").classList.add("show");
+    document.querySelectorAll('.payment-method').forEach(b => b.classList.remove('selected'));
+    document.getElementById("processPayBtn").disabled = true;
+  }
+
+  function selectPayment(btn) {
+    btn.parentElement.querySelectorAll('.payment-method').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    document.getElementById("processPayBtn").disabled = false;
+  }
+
+  function processPayment() {
+    const total = document.getElementById("total").textContent;
+    document.getElementById("payBody").style.display = "none";
+    document.getElementById("successMsg").textContent = `${total} charged successfully`;
+    document.getElementById("paySuccess").classList.add("show");
+  }
+
+  function closePayment() {
+    document.getElementById("payModal").classList.remove("show");
+  }
+
+  function finishPayment() {
+    closePayment();
+    clearOrder();
+    showToast("Order complete!");
+  }
+
+  // ---- TOAST ----
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2000);
+  }
+
+  // ---- CLOCK ----
+  function updateClock() {
+    const now = new Date();
+    document.getElementById("clock").textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  }
+
+  // ---- INIT ----
+  renderCategories();
+  renderMenu();
+  renderOrder();
+  updateClock();
+  setInterval(updateClock, 1000);
+</script>
+
+</body>
+</html>
